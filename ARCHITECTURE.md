@@ -61,7 +61,7 @@ Planned but not built: `AudioPlayer`, `DiscordService` as a shared class, `Avata
 
 See `dabi-stream-brain/` and `dabi-voice/` for full detail.
 
-**Summary:** The brain runs on the Pi (`dabi-stream-brain`); the body is `dabi-voice`, also on the Pi. `router.py` maps each event type to one handler. When Dabi needs to speak, `dabi-stream-brain` publishes a `dabi.tts.ready` event carrying the **text** to the `dabi_events` exchange. `dabi-voice` consumes it, generates audio via `TTSService` (edge), runs Rhubarb Lip Sync for mouth cues, and pushes audio + cues + caption over WebSocket to an overlay page loaded as an **OBS browser source** — the audio plays and the Live2D model lip-syncs inside OBS on the streaming PC. Discord replies go back to `dabi-discord` as `dabi.discord.response` instead.
+**Summary:** The brain runs on the Pi (`dabi-stream-brain`); the body is `dabi-voice`, also on the Pi. `router.py` maps each event type to one handler. When Dabi needs to speak, `dabi-stream-brain` publishes a `dabi.tts.ready` event carrying the **text** to the `dabi_events` exchange. `dabi-voice` consumes it, generates audio via `TTSService` (opensapi4: L&H TruVoice's Adult Male #1, the StrawberryClock voice), runs Rhubarb Lip Sync for mouth cues, and pushes audio + cues + caption over WebSocket to an overlay page loaded as an **OBS browser source** — the audio plays and the Live2D model lip-syncs inside OBS on the streaming PC. Discord replies go back to `dabi-discord` as `dabi.discord.response` instead.
 
 **Event sources:**
 - Twitch events → `twitch-broadcaster` → RabbitMQ (`twitch_events`) → `dabi-stream-brain`:
