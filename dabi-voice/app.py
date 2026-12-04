@@ -40,7 +40,9 @@ map 1:1 to screen pixels):
   VOICE_HTTP_PORT   (default: 8090)
   RHUBARB_BIN       (default: rhubarb — set to full path if not on PATH)
   RHUBARB_RECOGNIZER (default: phonetic — pocketSphinx is ~4x slower on the Pi)
-  DABI_JSON         (default: shared/dabi.json — name/voice config)
+  DABI_JSON         (default: shared/dabi.json — name/voice config: voice_service, voice, and for
+                     opensapi4 also voice_pitch, voice_speed, voice_spellings)
+  OPENSAPI4_BIN     (default: opensapi4 — the image sets /opt/opensapi4/opensapi4)
   DABI_POS_X        (optional: initial avatar x in px; needs DABI_POS_Y too)
   DABI_POS_Y        (optional: initial avatar y in px; needs DABI_POS_X too)
 """
@@ -104,6 +106,12 @@ with open(DABI_JSON) as f:
     _dabi_cfg = json.load(f)
 TTS_ENGINE = _dabi_cfg.get("voice_service", "edge")
 TTS_VOICE  = _dabi_cfg.get("voice", "en-GB-RyanNeural")
+# opensapi4 only: pitch (Hz), speed (words per minute) and words to respell, e.g. {"Pdgeorge": "P D George"}
+TTS_OPTIONS = {
+    "pitch": _dabi_cfg.get("voice_pitch"),
+    "speed": _dabi_cfg.get("voice_speed"),
+    "spellings": _dabi_cfg.get("voice_spellings"),
+}
 
 tts = TTSService()
 
@@ -259,7 +267,7 @@ async def speak(text: str) -> Optional[dict]:
 
     LOGGER.info("Speaking (%d chars): %s", len(text), text[:80])
 
-    mp3_path, duration = await tts.generate(text, engine=TTS_ENGINE, voice=TTS_VOICE)
+    mp3_path, duration = await tts.generate(text, engine=TTS_ENGINE, voice=TTS_VOICE, **TTS_OPTIONS)
     if not mp3_path:
         LOGGER.error("TTS failed, nothing to speak")
         return None
@@ -458,7 +466,8 @@ async def client_debug(req: Request):
 
 @app.get("/healthz")
 async def healthz():
-    return {"ok": True, "clients": len(connected_clients), "engine": TTS_ENGINE, "voice": TTS_VOICE}
+    return {"ok": True, "clients": len(connected_clients), "engine": TTS_ENGINE, "voice": TTS_VOICE,
+            "pitch": TTS_OPTIONS["pitch"], "speed": TTS_OPTIONS["speed"]}
 
 
 @app.websocket("/ws/voice")

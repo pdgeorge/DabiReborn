@@ -7,6 +7,7 @@ Routes to the correct engine based on the engine parameter.
 Engines:
   - tiktok  (default)
   - edge
+  - opensapi4  (the SAPI 4 voices, e.g. L&H TruVoice; takes pitch, speed and respellings)
   - elevenlabs  (not yet implemented)
 
 Usage:
@@ -17,6 +18,10 @@ Usage:
 
     # Or with Dabi's config:
     path, duration = await tts.generate(text, engine=dabi.voice_service, voice=dabi.voice)
+
+    # OpenSAPI4 also takes pitch, speed and words to respell:
+    path, duration = await tts.generate(text, engine="opensapi4", voice="Peter", pitch=100, speed=160,
+                                        spellings={"Pdgeorge": "P D George"})
 
     # Caller is responsible for deleting the file after playback.
 """
@@ -35,20 +40,26 @@ class TTSService:
     def __init__(self):
         self._tiktok = None
         self._edge = None
+        self._opensapi4 = None
 
     async def generate(
         self,
         text: str,
         engine: str = "tiktok",
         voice: str = "en_us_001",
+        pitch: int | None = None,
+        speed: int | None = None,
+        spellings: dict | None = None,
     ) -> tuple[str, int] | tuple[None, None]:
         """
         Generate TTS audio for the given text.
 
         Args:
             text:   The text to speak.
-            engine: TTS engine to use. One of: tiktok, edge.
+            engine: TTS engine to use. One of: tiktok, edge, opensapi4.
             voice:  Voice identifier for the chosen engine.
+            pitch, speed, spellings: opensapi4 only (the others ignore them). Pitch in Hz and speed in words per
+                    minute, in the voice's range; spellings swaps words the voice says wrong for ones it says right.
 
         Returns:
             (path, duration_seconds) on success
@@ -66,6 +77,8 @@ class TTSService:
             return self._generate_tiktok(text, voice, output_path)
         elif engine == "edge":
             return await self._generate_edge(text, voice, output_path)
+        elif engine == "opensapi4":
+            return await self._generate_opensapi4(text, voice, output_path, pitch, speed, spellings)
         else:
             LOGGER.error("Unknown TTS engine: %s", engine)
             return None, None
@@ -99,5 +112,17 @@ class TTSService:
         path, duration = await self._edge(text=text, voice=voice, filename=output_path)
         if path is None:
             LOGGER.error("Edge TTS failed for text: %s", text[:50])
+            return None, None
+        return path, duration
+
+    async def _generate_opensapi4(self, text: str, voice: str, output_path: str, pitch, speed, spellings):
+        if self._opensapi4 is None:
+            from opensapi4_engine import opensapi4_tts
+            self._opensapi4 = opensapi4_tts
+
+        path, duration = await self._opensapi4(text=text, voice=voice, filename=output_path, pitch=pitch,
+                                               speed=speed, spellings=spellings)
+        if path is None:
+            LOGGER.error("OpenSAPI4 TTS failed for text: %s", text[:50])
             return None, None
         return path, duration
